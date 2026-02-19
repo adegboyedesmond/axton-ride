@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Axton Ride – Admin Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <style>
+      body,
+      html {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: Arial, sans-serif;
+        background: #f4f4f4;
+      }
+
+      header {
+        background: #111;
+        color: #fff;
+        padding: 12px;
+        text-align: center;
+        font-size: 18px;
+      }
+
+      #map {
+        height: calc(100% - 50px);
+        width: 100%;
+      }
+    </style>
+
+    <!-- Google Maps -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY"></script>
+
+    <!-- Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  </head>
+
+  <body>
+    <header>🚕 Axton Ride – Live Admin Monitor</header>
+    <div id="map"></div>
+
+    <script>
+      let map;
+      let driverMarkers = {};
+
+      function initMap() {
+        map = new google.maps.Map(document.getElementById("map"), {
+          center: { lat: 6.5244, lng: 3.3792 }, // Lagos
+          zoom: 12,
+        });
+      }
+
+      initMap();
+
+      const socket = io("http://localhost:3000");
+
+      // Live driver updates
+      socket.on("driver_location_update", (data) => {
+        const { driverId, lat, lng } = data;
+
+        if (driverMarkers[driverId]) {
+          driverMarkers[driverId].setPosition({ lat, lng });
+        } else {
+          driverMarkers[driverId] = new google.maps.Marker({
+            position: { lat, lng },
+            map: map,
+            icon: {
+              url: "https://maps.gstatic.com/mapfiles/ms2/micons/cabs.png",
+              scaledSize: new google.maps.Size(35, 35),
+            },
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

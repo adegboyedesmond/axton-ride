@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AXTON OMNI | Professional Logistics Ecosystem</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=Space+Grotesk:wght@700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --indigo: #6366f1;
+        --gold: #fcc200;
+        --bg: #020617;
+      }
+      body {
+        background: var(--bg);
+        color: white;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        overflow: hidden;
+      }
+
+      /* Professional UI Kit */
+      .glass {
+        background: rgba(15, 23, 42, 0.7);
+        backdrop-filter: blur(25px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .gold-glass {
+        background: rgba(26, 20, 0, 0.85);
+        border: 1px solid rgba(252, 194, 0, 0.3);
+        box-shadow: 0 0 50px rgba(252, 194, 0, 0.1);
+      }
+      .hero-glow {
+        background: radial-gradient(
+          circle at 50% -20%,
+          rgba(99, 102, 241, 0.15),
+          transparent 70%
+        );
+      }
+
+      /* Inputs */
+      .axton-field {
+        width: 100%;
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 18px;
+        color: white;
+        outline: none;
+        transition: 0.3s;
+        font-size: 13px;
+      }
+      .axton-field:focus {
+        border-color: var(--indigo);
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .vip-field {
+        border-color: rgba(252, 194, 0, 0.2);
+        background: rgba(252, 194, 0, 0.05);
+      }
+      .vip-field:focus {
+        border-color: var(--gold);
+      }
+
+      /* Views */
+      .view {
+        display: none;
+        height: 100vh;
+        width: calc(100vw - 300px);
+        padding: 30px;
+      }
+      .view.active {
+        display: flex;
+        animation: viewFade 0.5s ease-out;
+      }
+      @keyframes viewFade {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Navigation */
+      .nav-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px 24px;
+        border-radius: 20px;
+        transition: 0.3s;
+        font-weight: 700;
+        font-size: 13px;
+        color: #64748b;
+      }
+      .nav-btn.active {
+        background: var(--indigo);
+        color: white;
+        box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2);
+      }
+      .nav-btn.vip-active {
+        background: var(--gold);
+        color: black;
+        box-shadow: 0 10px 30px rgba(252, 194, 0, 0.2);
+      }
+
+      .map-frame {
+        flex: 1;
+        border-radius: 40px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        position: relative;
+      }
+      .leaflet-container {
+        filter: grayscale(1) invert(0.92) contrast(1.1);
+      }
+    </style>
+  </head>
+  <body class="flex">
+    <aside
+      class="w-[300px] h-screen glass border-r border-white/5 flex flex-col p-8 z-[1000]"
+    >
+      <div class="mb-12">
+        <h1
+          style="font-family: 'Space Grotesk'"
+          class="text-3xl font-black italic tracking-tighter"
+        >
+          AXTON<span class="text-indigo-500">OS</span>
+        </h1>
+        <p
+          class="text-[9px] uppercase tracking-[0.4em] text-slate-500 font-bold mt-1"
+        >
+          Intelligent Motion
+        </p>
+      </div>
+
+      <nav class="flex-1 space-y-3">
+        <button onclick="switchView('home-view', this)" class="nav-btn active">
+          <i class="fa-solid fa-house"></i> Marketplace
+        </button>
+        <button onclick="switchView('rider-view', this)" class="nav-btn">
+          <i class="fa-solid fa-calendar-days"></i> Booking Hub
+        </button>
+        <button
+          onclick="switchView('vip-view', this)"
+          class="nav-btn text-yellow-500"
+        >
+          <i class="fa-solid fa-crown"></i> VIP Black
+        </button>
+        <button onclick="switchView('driver-view', this)" class="nav-btn">
+          <i class="fa-solid fa-id-card"></i> Pilot Console
+        </button>
+      </nav>
+
+      <div class="pt-8 border-t border-white/5 space-y-2">
+        <button onclick="openAuth('admin')" class="nav-btn text-[10px]">
+          <i class="fa-solid fa-shield"></i> System Admin
+        </button>
+        <button
+          onclick="openAuth('sos')"
+          class="nav-btn text-red-500 text-[10px]"
+        >
+          <i class="fa-solid fa-vault"></i> SOS Vault
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 relative hero-glow">
+      <section
+        id="home-view"
+        class="view active flex-col items-center justify-center text-center p-20"
+      >
+        <div class="max-w-4xl">
+          <span
+            class="px-5 py-2 glass rounded-full text-[10px] font-black text-indigo-400 border-indigo-500/30 tracking-widest uppercase mb-10 inline-block"
+            >The 2026 Logistic Standard</span
+          >
+          <h2
+            class="text-8xl font-black mb-8 leading-[0.85] tracking-tighter"
+            style="font-family: 'Space Grotesk'"
+          >
+            MOVE WITH <br /><span class="text-indigo-500">PRECISION.</span>
+          </h2>
+          <p
+            class="text-slate-400 text-xl mb-12 max-w-2xl mx-auto font-light leading-relaxed"
+          >
+            From armored executive details to daily intelligent transit. AXTON
+            provides the most secure, paid-in-advance mobility ecosystem in
+            Lagos.
+          </p>
+          <div class="flex gap-6 justify-center">
+            <button
+              onclick="switchView('rider-view')"
+              class="px-12 py-6 bg-indigo-600 rounded-2xl font-black text-xs hover:scale-105 transition-all shadow-2xl"
+            >
+              BOOK A TRIP
+            </button>
+            <button
+              onclick="switchView('vip-view')"
+              class="px-12 py-6 glass border-yellow-500/30 text-yellow-500 rounded-2xl font-black text-xs hover:bg-yellow-500/10"
+            >
+              VIP CONCIERGE
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="rider-view" class="view gap-8">
+        <div
+          class="w-[400px] glass rounded-[3rem] p-8 flex flex-col shadow-2xl overflow-hidden"
+        >
+          <div id="r-form">
+            <h3 class="text-2xl font-black mb-6 italic">
+              Trip <span class="text-indigo-500">Scheduler</span>
+            </h3>
+            <div class="space-y-4">
+              <input
+                type="text"
+                id="r-start"
+                placeholder="📍 Pickup Address"
+                class="axton-field"
+              />
+              <input
+                type="text"
+                id="r-end"
+                placeholder="🏁 Destination Address"
+                class="axton-field"
+              />
+              <div class="grid grid-cols-2 gap-3">
+                <input type="date" class="axton-field" />
+                <input type="time" class="axton-field" />
+              </div>
+              <select class="axton-field">
+                <option>Axton Lite (Toyota)</option>
+                <option>Axton Executive (Lexus)</option>
+                <option>Axton Cargo (Van)</option>
+              </select>
+            </div>
+            <div
+              class="mt-8 p-5 bg-white/5 rounded-2xl border border-white/5 flex justify-between items-center"
+            >
+              <p class="text-[10px] font-bold text-slate-500 uppercase">
+                Total Fare
+              </p>
+              <p class="text-2xl font-black">₦14,500</p>
+            </div>
+            <button
+              onclick="triggerPayment('standard')"
+              class="w-full py-5 bg-indigo-600 rounded-2xl font-black text-xs mt-6 tracking-widest"
+            >
+              PAY VIA FLUTTERWAVE
+            </button>
+          </div>
+          <div id="r-track" class="hidden h-full flex flex-col">
+            <div
+              class="p-4 bg-green-500/10 border border-green-500/30 rounded-2xl mb-6"
+            >
+              <p class="text-[10px] font-black text-green-500 uppercase">
+                Payment Verified
+              </p>
+              <p class="text-xs font-bold mt-1">
+                Pilot #AX-40 is en-route to your location.
+              </p>
+            </div>
+            <div
+              id="r-chat"
+              class="flex-1 overflow-y-auto space-y-3 p-2 text-xs"
+            >
+              <div class="bg-indigo-600 p-3 rounded-xl rounded-br-none ml-10">
+                Pilot: Secure channel open. I'm 3 mins out.
+              </div>
+            </div>
+            <div class="mt-4 flex gap-2">
+              <input
+                type="text"
+                placeholder="Message Pilot..."
+                class="axton-field"
+              />
+              <button class="bg-indigo-600 p-4 rounded-xl">
+                <i class="fa-solid fa-paper-plane"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="map-frame">
+          <div id="map-rider" style="height: 100%"></div>
+        </div>
+      </section>
+
+      <section id="vip-view" class="view gap-8">
+        <div
+          class="w-[440px] gold-glass rounded-[3.5rem] p-10 flex flex-col border-yellow-500/20"
+        >
+          <h3 class="text-3xl font-black mb-8 italic">
+            <span class="text-yellow-500">AXTON</span> BLACK
+          </h3>
+          <div class="space-y-4">
+            <input
+              type="text"
+              placeholder="Exclusive Pickup"
+              class="axton-field vip-field"
+            />
+            <input
+              type="text"
+              placeholder="VIP Destination"
+              class="axton-field vip-field"
+            />
+            <div class="grid grid-cols-2 gap-3">
+              <input type="date" class="axton-field vip-field" />
+              <input type="time" class="axton-field vip-field" />
+            </div>
+            <select class="axton-field vip-field">
+              <option>Mercedes S-Class (Armored)</option>
+              <option>Range Rover (Bulletproof)</option>
+              <option>Rolls-Royce Ghost</option>
+            </select>
+          </div>
+          <div
+            class="mt-10 p-6 bg-yellow-500/5 border border-yellow-500/20 rounded-3xl text-center"
+          >
+            <p
+              class="text-[10px] font-black text-yellow-500 uppercase mb-2 tracking-widest"
+            >
+              Fixed Asset Dispatch
+            </p>
+            <p class="text-4xl font-black">₦450,000</p>
+          </div>
+          <button
+            onclick="triggerPayment('vip')"
+            class="w-full py-6 bg-yellow-600 text-black rounded-3xl font-black text-xs mt-8 tracking-widest uppercase"
+          >
+            Secure Checkout
+          </button>
+        </div>
+        <div class="flex-1 map-frame">
+          <div
+            id="map-vip"
+            style="height: 100%; filter: sepia(0.3) invert(0.9) brightness(0.8)"
+          ></div>
+        </div>
+      </section>
+
+      <section id="driver-view" class="view gap-8">
+        <div class="w-[380px] flex flex-col gap-6">
+          <div class="glass rounded-[2.5rem] p-8">
+            <div class="flex justify-between items-center mb-6">
+              <p class="font-black text-xs">PILOT STATUS</p>
+              <button
+                id="duty-btn"
+                onclick="toggleDuty()"
+                class="px-5 py-2 bg-red-500/10 text-red-500 border border-red-500/20 rounded-xl font-black text-[10px] uppercase"
+              >
+                Offline
+              </button>
+            </div>
+            <div class="bg-white/5 p-5 rounded-3xl text-center">
+              <p class="text-[10px] text-slate-500 font-bold mb-1">
+                UNSETTLED BALANCE
+              </p>
+              <p id="d-balance" class="text-3xl font-black">₦0.00</p>
+            </div>
+          </div>
+          <div
+            id="driver-feed"
+            class="flex-1 glass rounded-[2.5rem] p-8 flex flex-col justify-center items-center text-center opacity-30 italic"
+          >
+            <i class="fa-solid fa-tower-broadcast text-4xl mb-4"></i>
+            <p>Go online to see paid bookings</p>
+          </div>
+        </div>
+        <div class="flex-1 glass rounded-[2.5rem] overflow-hidden">
+          <div id="map-driver" style="height: 100%"></div>
+        </div>
+      </section>
+    </main>
+
+    <div
+      id="pay-modal"
+      class="fixed inset-0 z-[10000] hidden items-center justify-center bg-black/95 backdrop-blur-xl"
+    >
+      <div
+        class="bg-white text-black w-[400px] rounded-[2.5rem] p-10 text-center shadow-2xl"
+      >
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/b/b5/Flutterwave_Logo.png"
+          class="h-6 mx-auto mb-10"
+          alt="Flutterwave"
+        />
+        <p id="pay-price" class="text-4xl font-black mb-10 text-indigo-600">
+          ₦14,500
+        </p>
+        <div class="space-y-4 text-left">
+          <input
+            type="text"
+            value="4022 1100 2233 4455"
+            class="w-full p-4 border border-slate-200 rounded-xl outline-none"
+          />
+          <div class="grid grid-cols-2 gap-4">
+            <input
+              type="text"
+              value="12/28"
+              class="w-full p-4 border border-slate-200 rounded-xl"
+            />
+            <input
+              type="text"
+              value="***"
+              class="w-full p-4 border border-slate-200 rounded-xl"
+            />
+          </div>
+        </div>
+        <button
+          onclick="processPayment()"
+          class="w-full py-5 bg-[#fb923c] text-white rounded-2xl font-black mt-8 hover:bg-orange-600 transition-all"
+        >
+          PAY SECURELY
+        </button>
+        <button
+          onclick="closeModal()"
+          class="mt-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+
+    <script>
+      let maps = {};
+      let isOnline = false;
+      let route = [
+        [6.45, 3.6],
+        [6.46, 3.58],
+        [6.47, 3.55],
+        [6.48, 3.52],
+        [6.5, 3.48],
+        [6.52, 3.44],
+      ];
+      let carMarker, pathRed, pathBlue;
+
+      function switchView(id, btn) {
+        document
+          .querySelectorAll(".view")
+          .forEach((v) => v.classList.remove("active"));
+        document.getElementById(id).classList.add("active");
+        document
+          .querySelectorAll(".nav-btn")
+          .forEach((b) => b.classList.remove("active", "vip-active"));
+        if (btn) btn.classList.add(id === "vip-view" ? "vip-active" : "active");
+
+        const key = id.split("-")[0];
+        if (!maps[key] && id !== "home-view") {
+          setTimeout(() => {
+            maps[key] = L.map("map-" + key, { zoomControl: false }).setView(
+              [6.45, 3.6],
+              13
+            );
+            L.tileLayer(
+              "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+            ).addTo(maps[key]);
+          }, 400);
+        }
+      }
+
+      function triggerPayment(tier) {
+        document.getElementById("pay-price").innerText =
+          tier === "vip" ? "₦450,000" : "₦14,500";
+        document.getElementById("pay-modal").style.display = "flex";
+      }
+      function closeModal() {
+        document.getElementById("pay-modal").style.display = "none";
+      }
+
+      function processPayment() {
+        closeModal();
+        alert("Transaction Successful. Initiating Dispatch.");
+
+        // Rider UI Change
+        document.getElementById("r-form").classList.add("hidden");
+        document.getElementById("r-track").classList.remove("hidden");
+
+        // Map Simulation
+        pathBlue = L.polyline(route, {
+          color: "#3b82f6",
+          weight: 2,
+          dashArray: "10, 10",
+        }).addTo(maps["rider"]);
+        pathRed = L.polyline([], { color: "#ef4444", weight: 4 }).addTo(
+          maps["rider"]
+        );
+        carMarker = L.marker(route[0], {
+          icon: L.divIcon({
+            html: '<i class="fa-solid fa-car-side text-2xl text-indigo-400"></i>',
+          }),
+        }).addTo(maps["rider"]);
+
+        animateCar(0);
+
+        // Notify Driver
+        if (isOnline) {
+          document.getElementById("driver-feed").innerHTML = `
+                <div class="glass p-6 rounded-[2.5rem] border-l-4 border-indigo-500 text-left w-full animate-bounce">
+                    <p class="text-[10px] font-black text-indigo-400 uppercase">Paid Order Alert</p>
+                    <p class="text-xs font-bold mt-2">Route: Island to Ikeja</p>
+                    <button class="w-full mt-4 py-3 bg-indigo-600 rounded-xl font-black text-[10px]">ACCEPT TRIP</button>
+                </div>`;
+          document.getElementById("driver-feed").style.opacity = "1";
+        }
+      }
+
+      function animateCar(i) {
+        if (i >= route.length) return;
+        carMarker.setLatLng(route[i]);
+        maps["rider"].panTo(route[i]);
+        pathRed.setLatLngs(route.slice(0, i + 1));
+        pathBlue.setLatLngs(route.slice(i));
+        setTimeout(() => animateCar(i + 1), 2500);
+      }
+
+      function toggleDuty() {
+        isOnline = !isOnline;
+        const btn = document.getElementById("duty-btn");
+        btn.innerText = isOnline ? "Online" : "Offline";
+        btn.className = isOnline
+          ? "px-5 py-2 bg-green-500 text-white rounded-xl font-black text-[10px] uppercase shadow-lg shadow-green-500/20"
+          : "px-5 py-2 bg-red-500/10 text-red-500 border border-red-500/20 rounded-xl font-black text-[10px] uppercase";
+        document.getElementById("driver-feed").innerHTML = isOnline
+          ? "Scanning for paid orders..."
+          : "<i class='fa-solid fa-tower-broadcast text-4xl mb-4'></i><p>Go online to see paid bookings</p>";
+        document.getElementById("driver-feed").style.opacity = isOnline
+          ? "1"
+          : "0.3";
+      }
+
+      function openAuth(type) {
+        const p = prompt("Security PIN:");
+        if (p === "2026") alert("Access Granted to " + type);
+      }
+    </script>
+  </body>
+</html>
